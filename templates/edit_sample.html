@@ -10,7 +10,7 @@
           <label class="form-label">Sample Type</label>
           <select name="sample_type_select" id="sampleTypeSelect" class="form-select" onchange="checkSampleTypeOther()" required>
             <option value="">Select type...</option>
-            {% for opt in ['Nasal Swab', 'Oral Swab', 'Rectal Swab', 'Brain Swab', 'Brain Tissue', 'Lung Tissue', 'Liver Tissue', 'Urinary Bladder Swab', 'Urinary Bladder Tissue', 'Other'] %}
+            {% for opt in ['Nasal Swab', 'Oral Swab', 'Conjunctival Swab', 'Rectal Swab', 'Brain Swab', 'Brain Tissue', 'Lung Tissue', 'Liver Tissue', 'Urinary Bladder Swab', 'Urinary Bladder Tissue', 'Other'] %}
               <option value="{{ opt }}">{{ opt }}</option>
             {% endfor %}
           </select>

@@ -93,12 +93,23 @@ const speciesMap = {
   "Unknown": ["Unknown", "Other"]
 };
 
+// Encounters recorded so far per species (lower-case name -> count)
+const speciesCounts = {{ species_counts|tojson }};
+
+// Most-encountered first, never-recorded species alphabetically after, "Other" always last
+function byMostEncountered(list) {
+  const count = s => speciesCounts[s.toLowerCase()] || 0;
+  const named = list.filter(s => s !== 'Other')
+    .sort((a, b) => count(b) - count(a) || a.localeCompare(b));
+  return list.includes('Other') ? named.concat('Other') : named;
+}
+
 let speciesTomSelect = null;
 
 function updateSpeciesOptions() {
   const typeSelect = document.getElementById('animalType');
   const type = typeSelect.value;
-  const options = speciesMap[type] || ["Unknown", "Other"];
+  const options = byMostEncountered(speciesMap[type] || ["Unknown", "Other"]);
   const selectEl = document.getElementById('speciesSelect');
 
   if (speciesTomSelect) {
@@ -115,7 +126,7 @@ function updateSpeciesOptions() {
   
   speciesTomSelect = new TomSelect("#speciesSelect", {
     create: false,
-    sortField: { field: "text", direction: "asc" }
+    sortField: [{ field: "$order" }]  // keep most-encountered order; typing still ranks by match
   });
 
   speciesTomSelect.on('change', function() {

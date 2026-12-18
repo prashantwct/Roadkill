@@ -14,6 +14,7 @@ from flask import (
     url_for, flash, send_file, current_app
 )
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import func
 from flask_bcrypt import Bcrypt
 from flask_login import (
     LoginManager, UserMixin, login_user,
@@ -166,6 +167,28 @@ def get_carcasses_by_label_suffix(suffix):
     carcasses = {s.carcass for s in matching_samples if s.carcass}
     return list(carcasses)
 
+def species_counts():
+    """Encounters per species, keyed by lower-case name so form lists match case-insensitively."""
+    rows = (
+        db.session.query(func.lower(Carcass.species), func.count(Carcass.id))
+        .filter(Carcass.species.isnot(None), Carcass.species != '')
+        .group_by(func.lower(Carcass.species))
+        .all()
+    )
+    return {name: n for name, n in rows}
+
+def species_by_frequency():
+    """Distinct recorded species, most-encountered first (ties alphabetical)."""
+    n = func.count(Carcass.id)
+    rows = (
+        db.session.query(Carcass.species, n)
+        .filter(Carcass.species.isnot(None), Carcass.species != '')
+        .group_by(Carcass.species)
+        .order_by(n.desc(), Carcass.species)
+        .all()
+    )
+    return [r[0] for r in rows]
+
 # ========================
 # APPLICATION FACTORY
 # ========================
@@ -209,7 +232,7 @@ def register_routes(app):
     def index():
         sites = Site.query.all()
         # Fetch dynamic lists for the search dropdowns
-        all_species = sorted([r[0] for r in db.session.query(Carcass.species).distinct().filter(Carcass.species.isnot(None)).all()])
+        all_species = species_by_frequency()
         all_sample_types = sorted([r[0] for r in db.session.query(Sample.sample_type).distinct().filter(Sample.sample_type.isnot(None)).all()])
         
         return render_template('index.html', sites=sites, all_species=all_species, all_sample_types=all_sample_types)
@@ -234,7 +257,7 @@ def register_routes(app):
         
         # Re-fetch context for the dashboard
         sites = Site.query.all()
-        all_species = sorted([r[0] for r in db.session.query(Carcass.species).distinct().filter(Carcass.species.isnot(None)).all()])
+        all_species = species_by_frequency()
         all_sample_types = sorted([r[0] for r in db.session.query(Sample.sample_type).distinct().filter(Sample.sample_type.isnot(None)).all()])
         
         return render_template(
@@ -499,7 +522,8 @@ def register_routes(app):
             flash("Animal encounter recorded successfully.")
             return redirect(url_for('view_carcass', carcass_id=carcass.id))
 
-        return render_template('new_carcass.html', sites=Site.query.all(), site_id=site_id)
+        return render_template('new_carcass.html', sites=Site.query.all(), site_id=site_id,
+                               species_counts=species_counts())
 
     # ---------------- VIEW CARCASS ----------------
     @app.route('/carcass/<int:carcass_id>')
@@ -728,7 +752,7 @@ def register_routes(app):
             flash(f"Record {c.code} updated.") 
             return redirect(url_for('view_carcass', carcass_id=c.id))
             
-        return render_template('edit_carcass.html', c=c)
+        return render_template('edit_carcass.html', c=c, species_counts=species_counts())
     @app.route('/carcass/<int:carcass_id>/delete', methods=['POST'])
     @login_required
     def delete_carcass(carcass_id):

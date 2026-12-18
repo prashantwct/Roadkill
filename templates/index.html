@@ -182,7 +182,7 @@ document.addEventListener("DOMContentLoaded", function() {
   if (searchSpeciesSelect) {
     new TomSelect(searchSpeciesSelect, {
       create: false,
-      sortField: { field: "text", direction: "asc" },
+      sortField: [{ field: "$order" }],  // most-encountered first
       placeholder: "Search species..."
     });
   }
